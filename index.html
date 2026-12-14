@@ -57,4 +57,32 @@ footer{background:#203328;color:#e9eee6;padding:48px 0 20px}.footgrid{display:gr
 </div><div class="copy">© <span id="year"></span> Mother Skin Soap. সর্বস্বত্ব সংরক্ষিত।</div></div></footer>
 <a class="wa" href="https://wa.me/8801319859535?text=আমি%20Mother%20Skin%20Soap%20থেকে%20সাবান%20অর্ডার%20করতে%20চাই।" target="_blank" rel="noopener">WhatsApp অর্ডার</a>
 <script>document.getElementById('year').textContent=new Date().getFullYear();</script>
-</body></html>
+</body></html><!-- WhatsApp অর্ডার ফর্ম - Mother Skin Soap -->
+<form id="waForm" style="background:#fff; padding:15px; border-radius:10px; max-width:400px; margin:20px auto;">
+  <h3 style="text-align:center;">অর্গানিক হ্যান্ডমেড সাবান অর্ডার করুন</h3>
+  <input id="cName" placeholder="আপনার নাম" required style="width:100%; padding:10px; margin:5px 0; box-sizing:border-box;"><br>
+  <input id="cPhone" placeholder="ফোন নম্বর" required style="width:100%; padding:10px; margin:5px 0; box-sizing:border-box;"><br>
+  <input id="cAddress" placeholder="ঠিকানা" required style="width:100%; padding:10px; margin:5px 0; box-sizing:border-box;"><br>
+  <select id="cProduct" style="width:100%; padding:10px; margin:5px 0; box-sizing:border-box;">
+    <option>অর্গানিক হ্যান্ডমেড সাবান - রিঠা - ১৫০ টাকা</option>
+    <option>অর্গানিক হ্যান্ডমেড সাবান - লেমন ঘাস - ১৫০ টাকা</option>
+    <option>অর্গানিক হ্যান্ডমেড সাবান - নিম - ১৫০ টাকা</option>
+  </select><br>
+  <input id="cQty" type="number" value="1" min="1" style="width:100%; padding:10px; margin:5px 0; box-sizing:border-box;"><br>
+  <button type="submit" style="width:100%; padding:12px; background:#25D366; color:#fff; border:none; border-radius:8px; font-size:16px;">WhatsApp এ অর্ডার করুন</button>
+  <p style="text-align:center; font-size:14px;">অথবা কল করুন: 01319859535</p>
+</form>
+
+<script>
+document.getElementById("waForm").addEventListener("submit", function(e){
+  e.preventDefault();
+  var myNumber = "8801319859535";
+  var msg = "আসসালামু আলাইকুম, অর্ডার করতে চাই%0A%0A"
+    + "নাম: " + document.getElementById("cName").value + "%0A"
+    + "ফোন: " + document.getElementById("cPhone").value + "%0A"
+    + "ঠিকানা: " + document.getElementById("cAddress").value + "%0A"
+    + "সাবান: " + document.getElementById("cProduct").value + "%0A"
+    + "পরিমাণ: " + document.getElementById("cQty").value + " টি";
+  window.open("https://wa.me/" + myNumber + "?text=" + msg, "_blank");
+});
+</script>
