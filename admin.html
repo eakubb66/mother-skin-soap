@@ -150,8 +150,16 @@ async function saveProduct(){
  try{
   const name=$('p_name').value.trim();if(!name)throw new Error('পণ্যের নাম লিখুন।');
   const image_url=await uploadProductImage();
-  const payload={name,description:$('p_description').value.trim(),price:Number($('p_price').value||0),image_url,
-   sort_order:Number($('p_sort').value||0),active:$('p_active').checked,updated_at:new Date().toISOString()};
+  
+const payload={
+ name,
+ description:$('p_description').value.trim(),
+ price:Number($('p_price').value||0),
+ image_url,
+ sort_order:Number($('p_sort').value||0),
+ active:$('p_active').checked
+};
+ 
   const id=$('productId').value;
   const result=id?await db.from('products').update(payload).eq('id',id):await db.from('products').insert(payload);
   if(result.error)throw result.error;
@@ -214,25 +222,126 @@ async function deleteProduct(id){
  const {error}=await db.from('products').delete().eq('id',id);
  say(error?'পণ্য মুছতে সমস্যা: '+error.message:'পণ্য মুছে ফেলা হয়েছে।');await loadProducts();
 }
-async function loadOrders(){
- $('ordersBody').innerHTML='<tr><td colspan="6">লোড হচ্ছে…</td></tr>';
- const {data,error}=await db.from('orders').select('*').order('created_at',{ascending:false}).limit(250);
- if(error){$('ordersBody').innerHTML='<tr><td colspan="6">'+esc(error.message)+'</td></tr>';return;}
- if(!data?.length){$('ordersBody').innerHTML='<tr><td colspan="6">এখনো কোনো অর্ডার নেই।</td></tr>';return;}
- $('ordersBody').innerHTML='';
- data.forEach(o=>{
-  const tr=document.createElement('tr');const d=o.created_at?new Date(o.created_at).toLocaleString('bn-BD'):'—';
-  tr.innerHTML=`<td>${esc(d)}</td><td><b>${esc(o.customer_name)}</b><br>${esc(o.phone)}<br>${esc(o.address)}</td>
-  <td>${esc(o.product)}<br>${esc(o.note||'')}</td><td>${Number(o.quantity||0)}</td><td>৳ ${Number(o.total_price||0).toLocaleString('en-BD')}</td>
-  <td><select aria-label="অর্ডারের অবস্থা"><option>নতুন</option><option>নিশ্চিত</option><option>প্রস্তুত হচ্ছে</option><option>পাঠানো হয়েছে</option><option>সম্পন্ন</option><option>বাতিল</option></select></td>`;
-  const sel=tr.querySelector('select');sel.value=o.status||'নতুন';
-  sel.addEventListener('change',async()=>{const {error}=await db.from('orders').update({status:sel.value}).eq('id',o.id);say(error?'অর্ডার আপডেট হয়নি: '+error.message:'অর্ডারের অবস্থা আপডেট হয়েছে।');if(error)sel.value=o.status;else o.status=sel.value;});
-  $('ordersBody').appendChild(tr);
- });
+function orderItemsText(value) {
+  if (!value) return '—';
+
+  let items = value;
+
+  if (typeof items === 'string') {
+    try { items = JSON.parse(items); }
+    catch { return items; }
+  }
+
+  if (items && !Array.isArray(items)) {
+    items = items.items || items.products || [items];
+  }
+
+  if (Array.isArray(items)) {
+    return items.map(item => {
+      if (typeof item === 'string') return item;
+      const name = item.name || item.product_name ||
+                   item.title || 'সাবান';
+      const qty = item.quantity ?? item.qty ?? 1;
+      return `${name} × ${qty}`;
+    }).join(', ');
+  }
+
+  return '—';
 }
-$('refreshOrders').addEventListener('click',loadOrders);
-$('logout').addEventListener('click',async()=>{await db.auth.signOut();location.reload();});
-db.auth.onAuthStateChange((_event,session)=>{queueMicrotask(()=>ensureAdmin(session));});
-db.auth.getSession().then(({data})=>ensureAdmin(data.session));
-</script>
-</body></html>
+
+async function loadOrders() {
+  $('ordersBody').innerHTML =
+    '<tr><td colspan="6">লোড হচ্ছে…</td></tr>';
+
+  const { data, error } = await db
+    .from('orders')
+    .select('*')
+    .order('created_at', { ascending: false })
+    .limit(250);
+
+  if (error) {
+    $('ordersBody').innerHTML =
+      `<tr><td colspan="6">${esc(error.message)}</td></tr>`;
+    return;
+  }
+
+  if (!data?.length) {
+    $('ordersBody').innerHTML =
+      '<tr><td colspan="6">এখনো কোনো অর্ডার নেই।</td></tr>';
+    return;
+  }
+
+  $('ordersBody').innerHTML = '';
+
+  data.forEach(o => {
+    const tr = document.createElement('tr');
+
+    const date = o.created_at
+      ? new Date(o.created_at).toLocaleString('bn-BD')
+      : '—';
+
+    const quantity = Number(
+      o.total_quantity ?? o.quantity ?? 0
+    );
+
+    const amount = Number(
+      o.total_amount ?? o.total_price ?? 0
+    );
+
+    tr.innerHTML = `
+      <td>${esc(date)}</td>
+      <td>
+        <b>${esc(o.customer_name)}</b><br>
+        ${esc(o.phone)}<br>
+        ${esc(o.address)}
+      </td>
+      <td>
+        ${esc(orderItemsText(o.order_items))}<br>
+        ${esc(o.note || '')}
+      </td>
+      <td>${quantity}</td>
+      <td>৳ ${amount.toLocaleString('en-BD')}</td>
+      <td>
+        <select aria-label="অর্ডারের অবস্থা">
+          <option>নতুন</option>
+          <option>নিশ্চিত</option>
+          <option>প্রস্তুত হচ্ছে</option>
+          <option>পাঠানো হয়েছে</option>
+          <option>সম্পন্ন</option>
+          <option>বাতিল</option>
+        </select>
+      </td>
+    `;
+
+    const sel = tr.querySelector('select');
+    const oldStatus = o.status || 'নতুন';
+
+    if (![...sel.options].some(x => x.value === oldStatus)) {
+      sel.add(new Option(oldStatus, oldStatus));
+    }
+
+    sel.value = oldStatus;
+
+    sel.addEventListener('change', async () => {
+      const newStatus = sel.value;
+      sel.disabled = true;
+
+      const { error } = await db
+        .from('orders')
+        .update({ status: newStatus })
+        .eq('id', o.id);
+
+      sel.disabled = false;
+
+      if (error) {
+        sel.value = oldStatus;
+        say('অর্ডার আপডেট হয়নি: ' + error.message);
+      } else {
+        o.status = newStatus;
+        say('অর্ডারের অবস্থা আপডেট হয়েছে।');
+      }
+    });
+
+    $('ordersBody').appendChild(tr);
+  });
+}
