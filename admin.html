@@ -88,14 +88,37 @@ const say=(m)=>$('globalMsg').textContent=m;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function switchTab(name){document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id==='tab-'+name));}
 document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));
-$('sendLink').addEventListener('click',async()=>{
- const email=$('email').value.trim().toLowerCase();
- if(email!==ADMIN_EMAIL){$('loginMsg').textContent='এই ইমেইলটি Admin হিসেবে অনুমোদিত নয়।';return;}
- $('sendLink').disabled=true;
- try{const {error}=await db.auth.signInWithOtp({email,options:{emailRedirectTo:location.href.split('#')[0]}});
- $('loginMsg').textContent=error?'লিংক পাঠানো যায়নি: '+error.message:'লগইন লিংক পাঠানো হয়েছে। ইমেইল খুলে লিংকে চাপ দিন।';}
- catch(e){$('loginMsg').textContent='অনুরোধ সম্পন্ন হয়নি। আবার চেষ্টা করুন।';}
- finally{$('sendLink').disabled=false;}
+$('sendLink').addEventListener('click', async () => {
+  const email = $('email').value.trim().toLowerCase();
+
+  if (email !== ADMIN_EMAIL) {
+    $('loginMsg').textContent = 'এই ইমেইল অনুমোদিত নয়।';
+    return;
+  }
+
+  $('sendLink').disabled = true;
+  $('loginMsg').textContent = 'লগইন লিংক পাঠানোর চেষ্টা চলছে...';
+
+  try {
+    const { data, error } = await db.auth.signInWithOtp({
+      email,
+      options: {
+        emailRedirectTo: location.href.split('#')[0],
+        shouldCreateUser: false
+      }
+    });
+
+    if (error) throw error;
+
+    $('loginMsg').textContent =
+      'অনুরোধ সফল হয়েছে। Gmail-এর Inbox ও Spam চেক করুন।';
+
+  } catch (e) {
+    $('loginMsg').textContent =
+      'সমস্যা: ' + (e.message || String(e));
+  } finally {
+    $('sendLink').disabled = false;
+  }
 });
 async function ensureAdmin(session){
  const user=session?.user;
